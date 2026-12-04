@@ -1,0 +1,24 @@
+// L'IDL décrit le contrat indépendant du langage entre le client et le serveur CORBA.
+module catalogue {
+    struct Product {
+        long id;
+        string name;
+        string slug;
+        long price;
+        boolean inStock;
+        string categoryName;
+        string brandName;
+    };
+
+    typedef sequence<Product> ProductList;
+
+    exception ProductNotFound {
+        string message;
+    };
+
+    interface CatalogueService {
+        ProductList listProducts();
+        Product getProduct(in long id) raises (ProductNotFound);
+        ProductList searchProducts(in string query);
+    };
+};
