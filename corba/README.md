@@ -1,45 +1,48 @@
-# Composant CORBA du catalogue
+# Composant CORBA – Catalogue Techno Stationery
 
-Ce composant Java 8 expose les produits de l'API REST comme un service CORBA.
-Les commandes ci-dessous sont à lancer dans Windows PowerShell depuis la racine
-du dépôt. Gardez les terminaux du backend, d'orbd et du serveur ouverts.
+Service CORBA (Java 8) qui expose les produits du site comme un objet distant.
 
 ## Prérequis
 
-Démarrez d'abord le backend dans un terminal :
+- **JDK 8** (par ex. Temurin 8). `java -version` doit afficher 1.8 et les
+  commandes `idlj` et `orbd` doivent exister.
+- **Le backend du site doit tourner** sur http://localhost:3000 avec des
+  produits en base (Node.js et PostgreSQL, voir le README à la racine) :
+  `cd backend`, `npm install`, `npm run db:generate`, `npm run db:deploy`,
+  `npm run db:seed`, `npm run dev`.
+  Si `db:deploy` échoue, utiliser `npx prisma db push` à la place.
+- Vérification : http://localhost:3000/api/products doit afficher du JSON.
 
-```powershell
-Set-Location .\backend
-npm run dev
-```
+## Lancement rapide (PowerShell, depuis ce dossier)
 
-## Démarrage
+    powershell -ExecutionPolicy Bypass -File .\demo.ps1
 
-1. Dans un premier terminal, démarrez le service de nommage :
+Le script compile, ouvre deux fenêtres (orbd et serveur) puis lance le client.
 
-```powershell
-Set-Location .\corba
-orbd -ORBInitialPort 1050
-```
+## Lancement manuel (trois terminaux, depuis ce dossier)
 
-2. Dans un deuxième terminal, compilez les sources générées par `idlj` et les
-   classes du composant :
+1. Service de nommage :
 
-```powershell
-Set-Location .\corba
-$sources = Get-ChildItem -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-javac -cp "lib/gson-2.10.1.jar;." $sources
-```
+       orbd -ORBInitialPort 1050
 
-3. Dans ce deuxième terminal, démarrez le serveur CORBA :
+2. Compilation puis serveur (attendre « Server ready ») :
 
-```powershell
-java -cp "lib/gson-2.10.1.jar;." Server -ORBInitialPort 1050 -ORBInitialHost localhost
-```
+       $sources = Get-ChildItem -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+       javac -encoding UTF-8 -cp "lib/gson-2.10.1.jar;." $sources
+       java "-Dfile.encoding=UTF-8" -cp "lib/gson-2.10.1.jar;." Server -ORBInitialPort 1050 -ORBInitialHost localhost
 
-4. Dans un troisième terminal, lancez le client :
+3. Client :
 
-```powershell
-Set-Location .\corba
-java -cp "lib/gson-2.10.1.jar;." Client -ORBInitialPort 1050 -ORBInitialHost localhost
-```
+       [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+       java "-Dfile.encoding=UTF-8" -cp "lib/gson-2.10.1.jar;." Client -ORBInitialPort 1050 -ORBInitialHost localhost
+
+## Dépannage
+
+| Message | Cause |
+|---|---|
+| `idlj` / `orbd` introuvable | Java 8 non installé ou absent du PATH |
+| `COMM_FAILURE`, connexion refusée | orbd ou le serveur n'est pas démarré |
+| `Impossible de lire l'API catalogue` | le backend ne tourne pas sur le port 3000 |
+| Port 1050 occupé | fermer les anciens orbd, ou changer le port partout |
+
+Pour arrêter : Ctrl+C dans chaque terminal (ou fermer les fenêtres).
