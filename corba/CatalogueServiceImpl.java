@@ -13,22 +13,29 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 // Un servant est l'objet Java côté serveur qui implémente les opérations définies par l'IDL.
 public class CatalogueServiceImpl extends CatalogueServicePOA {
     private static final String API_URL = "http://localhost:3000/api/products";
+    private final Map<Integer, Boolean> stockOverrides = new HashMap<Integer, Boolean>();
 
     @Override
     public Product[] listProducts() {
+        logOperation("listProducts()");
         List<Product> products = fetchAllProducts();
         return products.toArray(new Product[products.size()]);
     }
 
     @Override
     public Product getProduct(int id) throws ProductNotFound {
+        logOperation("getProduct(" + id + ")");
         for (Product product : fetchAllProducts()) {
             if (product.id == id) {
                 return product;
@@ -40,6 +47,7 @@ public class CatalogueServiceImpl extends CatalogueServicePOA {
 
     @Override
     public Product[] searchProducts(String query) {
+        logOperation("searchProducts(\"" + query + "\")");
         if (query == null) {
             throw new IllegalArgumentException("La recherche ne peut pas être nulle.");
         }
@@ -54,6 +62,26 @@ public class CatalogueServiceImpl extends CatalogueServicePOA {
         return matches.toArray(new Product[matches.size()]);
     }
 
+    @Override
+    public void setStock(int id, boolean inStock) throws ProductNotFound {
+        logOperation("setStock(" + id + ", " + inStock + ")");
+        for (Product product : fetchAllProducts()) {
+            if (product.id == id) {
+                synchronized (stockOverrides) {
+                    stockOverrides.put(Integer.valueOf(id), Boolean.valueOf(inStock));
+                }
+                return;
+            }
+        }
+
+        throw new ProductNotFound("Produit introuvable (id : " + id + ").");
+    }
+
+    private void logOperation(String operation) {
+        String timestamp = new SimpleDateFormat("HH:mm:ss").format(new Date());
+        System.out.println("[" + timestamp + "] " + operation + " appelé");
+    }
+
     private List<Product> fetchAllProducts() {
         List<Product> products = new ArrayList<Product>();
         int page = 1;
@@ -66,7 +94,7 @@ public class CatalogueServiceImpl extends CatalogueServicePOA {
             }
             JsonArray data = dataElement.getAsJsonArray();
             for (JsonElement element : data) {
-                products.add(toProduct(element.getAsJsonObject()));
+                products.add(applyStockOverride(toProduct(element.getAsJsonObject())));
             }
 
             int totalPages = requiredObject(response, "meta")
@@ -111,6 +139,16 @@ public class CatalogueServiceImpl extends CatalogueServicePOA {
                 connection.disconnect();
             }
         }
+    }
+
+    private Product applyStockOverride(Product product) {
+        synchronized (stockOverrides) {
+            Boolean inStock = stockOverrides.get(Integer.valueOf(product.id));
+            if (inStock != null) {
+                product.inStock = inStock.booleanValue();
+            }
+        }
+        return product;
     }
 
     private Product toProduct(JsonObject json) {

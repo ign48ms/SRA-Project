@@ -20,5 +20,6 @@ module catalogue {
         ProductList listProducts();
         Product getProduct(in long id) raises (ProductNotFound);
         ProductList searchProducts(in string query);
+        void setStock(in long id, in boolean inStock) raises (ProductNotFound);
     };
 };

@@ -1,0 +1,633 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Encodage, langue, police ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+
+% ---------- Mise en page ----------
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.12}
+\setlength{\emergencystretch}{2em}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{upquote}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\definecolor{navy}{HTML}{1F3A5F}
+\definecolor{steel}{HTML}{2F5D8A}
+\definecolor{codebg}{HTML}{F3F4F6}
+\definecolor{codeframe}{HTML}{9CA3AF}
+\definecolor{comment}{HTML}{6B7280}
+
+% ---------- Titres ----------
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{steel}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.7em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.5em}
+
+% ---------- En-tête / pied de page ----------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\color{comment}Intégration de CORBA -- Page \thepage}
+
+% ---------- A REMPLIR ----------
+\newcommand{\auteurs}{[Noms des étudiants]}
+\newcommand{\module}{[Nom du module]}
+\newcommand{\enseignante}{[Nom de l'enseignante]}
+\newcommand{\datedurapport}{Décembre 2026}
+
+% Noms des fichiers des captures d'écran (à téléverser dans Overleaf)
+\newcommand{\captureB}{capture2_serveur.png}
+\newcommand{\captureC}{capture3_client.png}
+
+% ---------- Commandes utiles ----------
+% \code{...} : texte de code dans une phrase ou un tableau (évite d'échapper _ etc.)
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+
+% \capture{fichier}{légende}{texte du cadre vide} : affiche l'image si elle existe,
+% sinon un cadre vide (le document compile même sans les captures)
+\newcommand{\capture}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{#1}{%
+      \includegraphics[width=\linewidth]{#1}%
+    }{%
+      \fbox{\parbox{0.9\linewidth}{\centering\vspace{1.8cm}\textit{\color{comment}[#3]}\vspace{1.8cm}}}%
+    }
+    \caption{#2}
+  \end{figure}}
+
+% ---------- Listings (code) ----------
+\usepackage{listings}
+\lstdefinelanguage{IDL}{
+  morekeywords={module,struct,typedef,sequence,exception,interface,raises,in,out,inout,
+                long,string,boolean},
+  morecomment=[l]{//},
+  sensitive=true}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\bfseries\color{steel},
+  commentstyle=\itshape\color{comment},
+  stringstyle=\color{teal!70!black},
+  frame=l,
+  rulecolor=\color{codeframe},
+  framesep=6pt,
+  xleftmargin=10pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  aboveskip=0.8em,
+  belowskip=0.4em,
+  captionpos=b,
+  extendedchars=true,
+  inputencoding=utf8,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1
+           {î}{{\^i}}1 {ô}{{\^o}}1 {û}{{\^u}}1 {ù}{{\`u}}1 {ç}{{\c c}}1
+           {É}{{\'E}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1
+}
+
+% ======================================================================
+\begin{document}
+
+% ---------- Page de garde ----------
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\small\bfseries\color{comment}RAPPORT DE PROJET\par}
+  \vspace{0.8cm}
+  {\fontsize{30}{36}\selectfont\bfseries\color{navy} Intégration de CORBA\par}
+  \vspace{0.3cm}
+  {\color{navy}\rule{0.8\linewidth}{1.2pt}\par}
+  \vspace{0.6cm}
+  {\Large\color{black!75} Un service d'accès distant\\au catalogue Techno Stationery\par}
+  \vspace{0.8cm}
+  \vfill
+  {\large
+  \textbf{Réalisé par :} \auteurs\\[4pt]
+  \textbf{Module :} \module\\[4pt]
+  \textbf{Enseignante :} \enseignante\\[4pt]
+  \textbf{Date :} \datedurapport\par}
+  \vspace*{2cm}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ======================================================================
+\section{Introduction}
+
+Ce projet part d'un site web existant, \textbf{Techno Stationery}, un catalogue en ligne de produits de papeterie et de fournitures avec un espace d'administration. Le site est construit avec React côté interface, Express et Node.js côté serveur, et PostgreSQL pour les données. Il communique en HTTP avec une API REST au format JSON.
+
+L'objectif demandé était d'\textbf{intégrer CORBA} (Common Object Request Broker Architecture) dans ce projet. CORBA est une norme de l'Object Management Group (OMG) qui permet à des objets répartis sur plusieurs machines, et écrits éventuellement dans des langages différents, de s'appeler comme s'ils étaient locaux.
+
+Nous avons réalisé un \textbf{service CORBA qui expose le catalogue de produits}. Ce service est défini par un contrat IDL, implémenté en Java~8 en suivant la démarche du cours et enregistré dans le service de nommage CORBA. Il est appelé par deux clients de démonstration, Java et C++, et par une passerelle HTTP utilisée par une nouvelle page React. Le client C++ démontre l'interopérabilité entre langages, car il utilise le même contrat IDL et communique avec le serveur Java par IIOP. Le backend Express n'a pas été modifié ; le composant CORBA et sa passerelle se trouvent dans \code{corba/}.
+
+Ce rapport présente d'abord les notions de CORBA nécessaires, puis la conception et l'implémentation du service, les tests réalisés, les difficultés rencontrées et les pistes d'amélioration.
+
+% ======================================================================
+\section{Présentation de CORBA}
+
+\subsection{Principe général}
+
+CORBA est un \textbf{bus à objets} : un intergiciel qui transporte les appels de méthodes entre un client et un serveur, quels que soient leur système d'exploitation, leur langage de programmation et leur emplacement sur le réseau. Il est défini par l'OMG, organisme de standardisation international créé en 1989 qui réunit environ mille membres (constructeurs, éditeurs, sociétés de conseil, centres de recherche). L'OMA (Object Management Architecture) définit la structure générale de la gestion d'objets répartis, et CORBA en est l'un des composants.
+
+La spécification repose sur plusieurs principes : transparence de la localisation et de l'accès, séparation entre interfaces et implantations, interfaces typées et héritage multiple d'interfaces. Concrètement, un client dépend de l'\textbf{interface} et non de l'implantation : il utilise un objet distant comme un objet local, sans savoir où il se trouve. Il existe de nombreuses implantations, commerciales (Orbix, VisiBroker, ORBacus) ou libres (JDK de Sun, MICO, JacORB, TAO).
+
+\subsection{Les notions clés}
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.3cm} X}
+\toprule
+\rowcolor{navy}\textcolor{white}{\textbf{Notion}} & \textcolor{white}{\textbf{Rôle}} \\
+\midrule
+\textbf{IDL} & Interface Definition Language. Langage neutre qui décrit le contrat entre client et serveur : les opérations disponibles, les types de données et les exceptions. Sa syntaxe est proche de celle du C++. \\
+\textbf{ORB} & Object Request Broker. Le bus qui achemine les requêtes et les réponses entre clients et serveurs. Il est initialisé avec \code{ORB.init(...)}. \\
+\textbf{Souche (stub)} & Classe générée côté client à partir de l'IDL. C'est le mandataire local de l'objet distant : l'appel y est sérialisé puis envoyé au serveur. \\
+\textbf{Squelette (skeleton)} & Classe générée côté serveur à partir de l'IDL. Elle reçoit la requête, la désérialise et la transmet au servant. \\
+\textbf{Servant} & Objet Java qui contient le code réel du service. Il peut être écrit par héritage du squelette (\code{extends XxxPOA}) ou par délégation (\code{XxxPOATie}). \\
+\textbf{POA} & Portable Object Adapter. Il gère les servants (activation, transmission des requêtes). Tout servant est associé à un POA ; le RootPOA est le POA racine de l'ORB. \\
+\textbf{POAManager} & Contrôle l'état d'un POA (actif, en mémoire tampon, désactivé). Tant qu'il n'est pas activé, aucune requête n'est traitée. \\
+\textbf{IOR} & Interoperable Object Reference. Référence distante unique vers un objet CORBA, qui peut aussi s'écrire sous forme de chaîne de caractères. \\
+\textbf{Service de nommage} & Annuaire CORBA (démon \code{orbd}) qui associe un nom lisible à une référence d'objet. Le serveur y fait un \code{rebind}, le client un \code{resolve}. \\
+\textbf{Helper et narrow} & Chaque interface possède une classe Helper dont la méthode \code{narrow} convertit une référence générique \code{org.omg.CORBA.Object} en mandataire typé. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Passage des paramètres}
+
+En IDL, chaque paramètre a un sens : \code{in} (le client fournit la valeur), \code{out} (le serveur fournit la valeur) ou \code{inout} (les deux). Les types simples et construits (struct, sequence) sont passés \textbf{par copie}, tandis que les objets CORBA sont passés \textbf{par référence}. Dans notre service, tous les paramètres sont en \code{in} et les produits sont renvoyés par copie.
+
+\subsection{Démarche de construction d'une application CORBA}
+
+\begin{enumerate}
+  \item Écrire l'interface IDL (déclaration des services accessibles à distance).
+  \item Générer les souches et squelettes pour le langage choisi (ici \code{idlj -fall} pour Java et \code{omniidl -bcxx} pour C++), puis écrire le servant serveur.
+  \item Écrire le programme serveur : instanciation du servant et enregistrement.
+  \item Écrire le programme client : recherche du serveur et interaction.
+\end{enumerate}
+
+% ======================================================================
+\section{Le projet existant et la place de CORBA}
+
+Le site Techno Stationery est organisé en quatre blocs : un frontend React (Vite, Tailwind CSS), une API Express, une base PostgreSQL accessible via Prisma, et Cloudinary pour les photos. Seule l'API lit et écrit dans la base de données. Elle expose notamment une route publique paginée, \code{GET /api/products}, qui renvoie 12 produits par page avec un bloc \code{meta} (page, limit, total, totalPages). Notre base de démonstration contient 30 produits répartis sur 3 pages.
+
+\subsection{Pourquoi CORBA est un composant séparé}
+
+Un navigateur ne parle pas IIOP et ne peut donc pas appeler directement un objet CORBA. Le catalogue habituel conserve son accès REST ; pour démontrer CORBA depuis le site, nous avons ajouté une page React en lecture seule et une passerelle Java qui traduit les requêtes HTTP en appels CORBA. Le servant continue de lire les produits par l'API REST existante : Express et la base de données restent inchangés.
+
+Cette séparation permet de montrer le trajet complet sans faire parler CORBA au navigateur ni remplacer l'architecture REST existante. La page web est un outil pédagogique et son proxy Vite est limité au développement local.
+
+% ======================================================================
+\section{Conception}
+
+\subsection{Architecture}
+
+Le schéma de la figure~\ref{fig:archi} distingue les deux accès au service. Les clients Java et C++ utilisent leurs ORB respectifs et IIOP. Pour la page web, React envoie une requête HTTP à Vite, qui la relaie vers \code{CorbaHttpGateway.java} sur le port 8081 ; cette passerelle résout le service dans le Naming Service et l'appelle par IIOP. Dans les deux cas, le servant interroge l'API REST du site.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  >={Stealth[length=2.6mm]},
+  box/.style={draw, rounded corners=4pt, thick, align=center, inner sep=6pt,
+              minimum height=1.7cm, text width=3.6cm, font=\small},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt}
+]
+  \node[box, fill=yellow!20, draw=orange!75!black, text width=5.6cm] (nom) at (4.6,5.2)
+    {\textbf{Service de nommage (orbd)}\\[2pt]\scriptsize port 1050 : \og CatalogueService \fg{} $\rightarrow$ IOR};
+  \node[box, fill=blue!8, draw=blue!60!black] (web) at (0,3.0)
+    {\textbf{Page React}\\[2pt]\scriptsize \texttt{/demo-corba}};
+  \node[box, fill=gray!15, draw=gray!70, text width=4.2cm] (gateway) at (4.6,3.0)
+    {\textbf{CorbaHttpGateway.java}\\[2pt]\scriptsize HTTP :8081 et client CORBA};
+  \node[box, fill=blue!8, draw=blue!60!black] (cli) at (0,0)
+    {\textbf{Clients Java et C++}\\[2pt]\scriptsize stubs JDK et omniORB};
+  \node[box, fill=gray!15, draw=gray!70, text width=2.6cm] (orb) at (4.6,0)
+    {\textbf{ORB client}\\[2pt]\scriptsize JDK ou omniORB};
+  \node[box, fill=green!10, draw=green!50!black] (srv) at (9.2,1.2)
+    {\textbf{Server.java}\\[2pt]\scriptsize RootPOA, POAManager,\\ squelette, servant};
+  \node[box, fill=magenta!8, draw=magenta!60!black] (api) at (9.2,-2.0)
+    {\textbf{API REST Express}\\[2pt]\scriptsize \texttt{GET /api/products?page=N}\\ (site existant, inchangé)};
+  \node[box, fill=gray!8, draw=gray!70, text width=2.4cm] (db) at (13.2,-2.0)
+    {\textbf{PostgreSQL}};
+
+  \draw[->, thick] (web.east) -- node[lbl, above=2pt]{HTTP via Vite} (gateway.west);
+  \draw[<->, thick] (gateway.east) -| node[lbl, pos=0.25, above=2pt]{IIOP} (srv.north);
+  \draw[<->, thick] (cli.east) -- node[lbl, above=2pt]{appel / résultat} (orb.west);
+  \draw[<->, thick] (orb.east) -| node[lbl, pos=0.3, above=2pt]{IIOP} (srv.south west);
+  \draw[<->, thick] (srv.south) -- node[lbl, right=3pt]{HTTP / JSON} (api.north);
+  \draw[<->, thick] (api.east) -- (db.west);
+  \draw[->, thick, dashed, orange!75!black] (srv.north) -| node[lbl, pos=0.2, right=3pt]{rebind} (nom.east);
+  \draw[->, thick, dashed, orange!75!black] (gateway.north) -- node[lbl, right=3pt]{resolve} (nom.south);
+\end{tikzpicture}}
+\caption{Accès au service CORBA depuis les clients natifs et la page web}
+\label{fig:archi}
+\end{figure}
+
+\subsection{Le contrat IDL}
+
+Le fichier \code{Catalogue.idl} définit un module \code{catalogue} contenant la structure \code{Product}, une séquence de produits, une exception et l'interface du service. Les champs de \code{Product} correspondent aux données utiles renvoyées par l'API : le prix est en dinars algériens (DA) et la disponibilité est un booléen.
+
+\begin{lstlisting}[language=IDL,caption={Catalogue.idl}]
+module catalogue {
+    struct Product {
+        long id;
+        string name;
+        string slug;
+        long price;          // en DA
+        boolean inStock;
+        string categoryName;
+        string brandName;
+    };
+
+    typedef sequence<Product> ProductList;
+
+    exception ProductNotFound {
+        string message;
+    };
+
+    interface CatalogueService {
+        ProductList listProducts();
+        Product getProduct(in long id) raises (ProductNotFound);
+        ProductList searchProducts(in string query);
+        void setStock(in long id, in boolean inStock)
+            raises (ProductNotFound);
+    };
+};
+\end{lstlisting}
+
+L'interface offre quatre opérations : lister tous les produits, obtenir un produit par son identifiant, rechercher les produits dont le nom contient un texte donné et modifier la disponibilité d'un produit. Les opérations qui ciblent un identifiant lèvent \code{ProductNotFound} si le produit n'existe pas. \code{setStock} modifie uniquement un remplacement en mémoire dans le servant ; la base de données n'est pas écrite.
+
+% ======================================================================
+\section{Implémentation}
+
+\subsection{Environnement}
+
+\begin{itemize}
+  \item \textbf{Java 8} (JDK Temurin 8) : CORBA a été retiré du JDK à partir de Java 11, donc les outils \code{idlj} et \code{orbd} du cours n'existent qu'en Java 8.
+  \item \textbf{Gson 2.10.1} (fichier jar placé dans \code{corba/lib/}) pour analyser le JSON de l'API, car Java 8 n'a pas d'analyseur JSON intégré.
+  \item \textbf{Client C++} : omniORB 4.3.5 et \code{omniidl} pour générer les stubs, ainsi que Visual Studio Build Tools et le SDK Windows pour compiler avec MSVC.
+  \item \textbf{orbd} sur le port \textbf{1050} comme service de nommage (le port par défaut peut poser problème sur certaines machines).
+  \item Aucun outil de build Java : uniquement \code{javac} et \code{java}.
+\end{itemize}
+
+\subsection{Génération de la souche et du squelette}
+
+La commande \code{idlj -fall Catalogue.idl}, lancée dans le dossier \code{corba/}, génère 14 fichiers Java dans le paquetage \code{catalogue}, regroupés dans le tableau suivant.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{6.9cm} X}
+\toprule
+\rowcolor{navy}\textcolor{white}{\textbf{Fichier généré}} & \textcolor{white}{\textbf{Rôle}} \\
+\midrule
+\code{CatalogueService.java} & Interface de l'objet CORBA correspondant à l'interface IDL. \\
+\code{CatalogueServiceOperations.java} & Interface Java listant les quatre opérations. \\
+\code{_CatalogueServiceStub.java} & \textbf{Souche} utilisée par le client. \\
+\code{CatalogueServicePOA.java} & \textbf{Squelette} du serveur (implantation par héritage). \\
+\code{CatalogueServiceHelper.java} & Méthode \code{narrow} et utilitaires de conversion. \\
+\code{CatalogueServiceHolder.java} & Classe utilitaire pour les paramètres out/inout. \\
+\code{Product.java} (+ Helper, Holder) & Classe Java contenant les champs de la structure IDL. \\
+\code{ProductListHelper.java}, \newline \code{ProductListHolder.java} & Gestion de la séquence de produits. \\
+\code{ProductNotFound.java} (+ Helper, Holder) & Exception utilisateur, avec le champ \code{message}. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Pour le client C++, \code{omniidl -bcxx} génère également \code{Catalogue.hh}
+et \code{CatalogueSK.cc} à partir du même fichier IDL. Le premier contient les
+déclarations et la souche client ; le second contient le code de liaison généré.
+
+\subsection{Le servant : CatalogueServiceImpl}
+
+Le servant est écrit \textbf{par héritage} : \code{CatalogueServiceImpl} étend le squelette \code{CatalogueServicePOA}. Il récupère les produits en appelant l'API REST avec \code{HttpURLConnection} (disponible en Java~8). Comme l'API est paginée, la méthode \code{fetchAllProducts} boucle sur les pages jusqu'à atteindre \code{totalPages}, puis chaque objet JSON est converti en structure \code{Product}. Les opérations sont journalisées avec l'heure de réception.
+
+\begin{lstlisting}[language=Java,caption={Structure du servant (version abrégée)}]
+public class CatalogueServiceImpl extends CatalogueServicePOA {
+    private static final String API_URL = "http://localhost:3000/api/products";
+    private final Map<Integer, Boolean> stockOverrides = new HashMap<>();
+
+    public Product[] listProducts() {
+        logOperation("listProducts()");
+        List<Product> products = fetchAllProducts();
+        return products.toArray(new Product[products.size()]);
+    }
+
+    public Product getProduct(int id) throws ProductNotFound {
+        logOperation("getProduct(" + id + ")");
+        for (Product product : fetchAllProducts()) {
+            if (product.id == id) return product;
+        }
+        throw new ProductNotFound("Produit introuvable (id : " + id + ").");
+    }
+
+    public void setStock(int id, boolean inStock) throws ProductNotFound {
+        logOperation("setStock(" + id + ", " + inStock + ")");
+        for (Product product : fetchAllProducts()) {
+            if (product.id == id) {
+                stockOverrides.put(id, inStock);
+                return;
+            }
+        }
+        throw new ProductNotFound("Produit introuvable (id : " + id + ").");
+    }
+
+    // searchProducts filtre le nom sans tenir compte de la casse.
+    // fetchAllProducts applique les remplacements de stock avant le retour.
+}
+\end{lstlisting}
+
+La map \code{stockOverrides} conserve les changements de stock en mémoire et
+\code{listProducts}, \code{getProduct} et \code{searchProducts} renvoient la
+valeur remplacée lorsqu'elle existe. Ce mécanisme sert à la démonstration de
+\code{setStock} ; il ne modifie ni l'API REST ni PostgreSQL.
+
+\subsection{Le serveur : Server.java}
+
+Le serveur suit les étapes du cours : initialisation de l'ORB, récupération et activation du RootPOA, création du servant, obtention de sa référence CORBA, enregistrement dans le service de nommage, puis lancement de la boucle de traitement des requêtes avec \code{orb.run()}.
+
+\begin{lstlisting}[language=Java,caption={Coeur de Server.java}]
+ORB orb = ORB.init(args, null);
+POA rootPoa = POAHelper.narrow(orb.resolve_initial_references("RootPOA"));
+rootPoa.the_POAManager().activate();
+
+CatalogueServiceImpl servant = new CatalogueServiceImpl();
+org.omg.CORBA.Object ref = rootPoa.servant_to_reference(servant);
+CatalogueService serviceRef = CatalogueServiceHelper.narrow(ref);
+
+NamingContextExt nc = NamingContextExtHelper.narrow(
+        orb.resolve_initial_references("NameService"));
+nc.rebind(nc.to_name("CatalogueService"), serviceRef);
+
+System.out.println("Server ready");
+orb.run();
+\end{lstlisting}
+
+\subsection{Le client : Client.java}
+
+Le client initialise son ORB, demande au service de nommage la référence associée au nom \code{CatalogueService}, la convertit avec \code{narrow} en mandataire typé, puis appelle les opérations comme de simples méthodes locales. Il teste aussi le cas d'erreur en demandant un produit inexistant.
+
+\begin{lstlisting}[language=Java,caption={Recherche et appel du service dans Client.java}]
+ORB orb = ORB.init(args, null);
+NamingContextExt nc = NamingContextExtHelper.narrow(
+        orb.resolve_initial_references("NameService"));
+org.omg.CORBA.Object obj = nc.resolve(nc.to_name("CatalogueService"));
+CatalogueService service = CatalogueServiceHelper.narrow(obj);
+
+Product[] products = service.listProducts();   // appel distant
+Product p = service.getProduct(9999);          // lève ProductNotFound
+service.setStock(1, false);                    // changement en mémoire
+service.setStock(1, true);                     // restauration
+\end{lstlisting}
+
+\subsection{Le client C++ : interopérabilité}
+
+Le client C++ est compilé avec MSVC et omniORB~4.3.5. Le script
+\code{generate_stubs.ps1} lance \code{omniidl -bcxx} sur le fichier
+\code{../Catalogue.idl} partagé ; aucun contrat séparé n'est
+maintenu pour ce client. Il construit une référence vers le Naming Service avec
+\code{corbaloc::localhost:1050/NameService}, résout le nom
+\code{CatalogueService}, puis utilise \code{_narrow} pour obtenir la référence
+typée générée depuis l'IDL.
+
+Le stub C++ effectue ensuite de vrais appels distants par IIOP au servant Java.
+Le client C++ n'appelle pas l'API REST et ne simule pas les réponses. Sa
+démonstration exécute les mêmes opérations fonctionnelles que le client Java,
+affiche la durée et le nombre des appels CORBA, et vérifie que les caractères
+accentués tels que « Équerre » et « règle » traversent correctement la frontière
+de langage avec UTF-8. Il propose aussi les commandes \code{list},
+\code{get ID}, \code{search TEXTE} et \code{set-stock ID true|false}, en plus
+de la démo complète lancée par défaut.
+
+\subsection{Passerelle HTTP et page web}
+
+Un navigateur ne peut pas communiquer directement en IIOP. La classe
+\code{CorbaHttpGateway.java} utilise le serveur HTTP intégré au JDK~8 et agit
+comme un client CORBA distinct : elle résout \code{CatalogueService} dans le
+Naming Service, puis transmet les opérations au serveur Java par IIOP. Elle
+écoute uniquement sur \code{127.0.0.1:8081} et expose
+\code{GET /corba-api/products}, avec le paramètre facultatif \code{q} pour la
+recherche. La réponse JSON contient les produits dans \code{data} et le nombre
+de résultats dans \code{meta.total}. La passerelle ne propose que la lecture ;
+elle n'expose pas \code{setStock}.
+
+La page \code{/demo-corba}, réalisée dans le frontend React, appelle cette
+route HTTP via le service partagé \code{api.js}. En développement, Vite relaie
+\code{/corba-api} vers le port 8081 : le navigateur reste sur la même origine,
+sans configuration CORS. La page affiche les produits, leur stock, leur prix,
+leur catégorie et leur marque, et permet une recherche par nom. Elle est
+volontairement en lecture seule ; les images ne sont pas incluses dans le
+contrat IDL. Le proxy Vite est réservé au développement local et ne configure
+pas un déploiement de production.
+
+% ======================================================================
+\section{Exécution et tests}
+
+\subsection{Procédure}
+
+Le backend du site doit tourner (\code{npm run dev} dans \code{backend/}) car le servant lit les produits sur \code{http://localhost:3000}. Le frontend n'est pas nécessaire pour les démonstrations Java et C++ en terminal ; il faut aussi démarrer la passerelle et le frontend pour montrer la page web.
+
+\subsubsection{Démonstration automatisée des deux clients}
+
+Dans un premier terminal, lancez le backend. Depuis un second terminal placé
+dans \code{corba/}, exécutez :
+
+\begin{lstlisting}[caption={Démonstration Java puis C++}]
+.\demo.ps1
+\end{lstlisting}
+
+Ce script compile les classes Java, ouvre une fenêtre pour \code{orbd} sur le
+port 1050 et une autre pour le serveur Java, puis lance le client Java. Gardez
+les fenêtres des services ouvertes. Après la fin du client Java, lancez dans le
+même dossier :
+
+\begin{lstlisting}[caption={Client C++ sur le même serveur Java}]
+.\demo-cpp.ps1
+\end{lstlisting}
+
+Ce second script génère les stubs depuis l'IDL partagé, compile le client C++
+avec MSVC et omniORB, puis l'exécute contre les services déjà lancés. Il ne
+démarre pas une deuxième instance du Naming Service ou du serveur.
+
+\subsubsection{Démonstration de la page web}
+
+Pour afficher le catalogue via le navigateur, démarrez les composants dans
+l'ordre suivant, en gardant chaque processus actif dans son terminal :
+
+\begin{enumerate}
+  \item \textbf{Terminal 1 -- backend :} depuis \code{backend/}, lancez \code{npm run dev}.
+  \item \textbf{Terminal 2 -- Naming Service et serveur Java :} depuis \code{corba/}, lancez \code{.\demo.ps1}. Le client Java de démonstration peut terminer ; laissez les fenêtres \code{orbd} et serveur ouvertes.
+  \item \textbf{Terminal 3 -- passerelle HTTP :} depuis \code{corba/}, lancez :
+\end{enumerate}
+
+\begin{lstlisting}[caption={Lancement de la passerelle HTTP}]
+chcp 65001
+java "-Dfile.encoding=UTF-8" -cp "lib/gson-2.10.1.jar;." CorbaHttpGateway -ORBInitialPort 1050 -ORBInitialHost localhost
+\end{lstlisting}
+
+\begin{enumerate}[resume]
+  \item \textbf{Terminal 4 -- frontend :} depuis \code{frontend/}, lancez \code{npm run dev}, puis ouvrez \code{http://localhost:5173/demo-corba}.
+\end{enumerate}
+
+Le terminal de la passerelle doit afficher
+\code{Passerelle HTTP prête sur http://localhost:8081/corba-api/products}.
+La recherche « règle » doit retourner deux produits. Pour comparer aussi le
+client C++, lancez \code{.\demo-cpp.ps1} dans \code{corba/} après
+la démonstration Java ; il réutilise le même serveur.
+
+\subsubsection{Lancement manuel du client Java}
+
+Les étapes manuelles suivantes sont une alternative à \code{demo.ps1}. Les
+commandes sont lancées dans Windows PowerShell, depuis le dossier
+\code{corba/}, chacune dans son propre terminal.
+
+\begin{enumerate}
+  \item \textbf{Terminal A -- service de nommage :} \code{orbd -ORBInitialPort 1050} (il n'affiche rien et reste en attente).
+  \item \textbf{Terminal B -- compilation puis serveur :}
+\end{enumerate}
+
+\begin{lstlisting}[caption={Compilation et lancement du serveur}]
+$sources = Get-ChildItem -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+javac -encoding UTF-8 -cp "lib/gson-2.10.1.jar;." $sources
+java "-Dfile.encoding=UTF-8" -cp "lib/gson-2.10.1.jar;." Server -ORBInitialPort 1050 -ORBInitialHost localhost
+\end{lstlisting}
+
+\begin{enumerate}[resume]
+  \item \textbf{Terminal C -- client :}
+\end{enumerate}
+
+\begin{lstlisting}[caption={Lancement du client}]
+chcp 65001
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+java "-Dfile.encoding=UTF-8" -cp "lib/gson-2.10.1.jar;." Client -ORBInitialPort 1050 -ORBInitialHost localhost
+\end{lstlisting}
+
+\subsection{Résultats observés}
+
+Le serveur affiche \code{Server ready}, puis le client obtient les résultats du tableau suivant.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.1cm} X}
+\toprule
+\rowcolor{navy}\textcolor{white}{\textbf{Appel}} & \textcolor{white}{\textbf{Résultat observé}} \\
+\midrule
+\code{listProducts()} & 30 produits renvoyés ; les 5 premiers affichés (identifiants 30 à 26, du plus récent au plus ancien). \\
+\code{getProduct(1)} & Produit trouvé : \og Cartable scolaire Explorer 2 compartiments \fg, 4200~DA, en stock, catégorie Scolaire, marque Maped. \\
+\code{getProduct(9999)} & Exception \code{ProductNotFound} levée par le serveur, reçue et gérée par le client : \og Produit introuvable (id : 9999). \fg \\
+\code{searchProducts("règle")} & 2 résultats : \og Règle plate incassable 30 cm \fg{} (\#28) et l'ensemble de géométrie scolaire (\#21). La recherche ignore la casse et fonctionne avec les accents. \\
+\code{setStock(1, false/true)} & Le stock du produit 1 passe temporairement à non, puis est restauré à oui. Le changement reste en mémoire dans le serveur. \\
+Client C++ & Les mêmes 30 produits, le même produit 1, le même message pour l'identifiant 9999 et les 2 résultats de recherche. Le test UTF-8 confirme « Équerre » et « règle ». \\
+Page web \code{/demo-corba} & 30 produits affichés dans le navigateur ; la recherche accentuée « règle » renvoie 2 résultats via la passerelle HTTP et le service CORBA. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Lorsque la passerelle est arrêtée, la page affiche également un message
+d'indisponibilité en français plutôt qu'une liste vide.
+
+Ces résultats confirment que les clients Java et C++ retrouvent le même service
+par son nom et que leurs appels distants traversent IIOP. Pour la page web, la
+passerelle joue le rôle de client CORBA et transforme la réponse en JSON. Dans
+les deux parcours, le servant lit l'API REST puis renvoie les données. La
+comparaison Java/C++ démontre l'interopérabilité à partir d'un contrat IDL
+commun.
+
+\subsection{Captures d'écran}
+
+\capture{\captureB}{Serveur CORBA prêt à traiter les requêtes}{Capture n°2 : Terminal B -- Server ready}
+
+\capture{\captureC}{Résultats affichés par le client}{Capture n°3 : Terminal C -- sortie du client}
+
+% ======================================================================
+\section{Difficultés rencontrées}
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{5.9cm} X}
+\toprule
+\rowcolor{navy}\textcolor{white}{\textbf{Problème}} & \textcolor{white}{\textbf{Solution}} \\
+\midrule
+CORBA absent des JDK récents (Java 11 et plus) & Utilisation de \textbf{Java 8}, qui fournit encore \code{idlj}, \code{orbd} et le paquetage \code{org.omg}, comme dans le cours. JacORB aurait été l'alternative. \\
+\code{java.net.http} et les analyseurs JSON n'existent pas en Java 8 & Appels HTTP avec \code{HttpURLConnection} et analyse du JSON avec la bibliothèque \textbf{Gson} ajoutée sous forme de jar. \\
+API paginée (12 produits par page) & Boucle sur les pages dans le servant jusqu'à \code{totalPages}. \\
+Migration Prisma \code{admin1} en échec sur une base locale vide & La base locale a été créée avec \code{prisma db push}, qui construit les tables à partir du schéma. Ce point est à corriger dans les migrations du projet. \\
+Accents mal affichés dans PowerShell et le client C++ & Java utilise \code{-encoding UTF-8}, \code{-Dfile.encoding=UTF-8} et la sortie console UTF-8. Pour C++, le codeset natif omniORB et la conversion des arguments Windows sont explicitement configurés en UTF-8 ; les essais confirment la transmission de « Équerre » et la recherche « règle ». \\
+Interopérabilité Java/C++ & Le client C++ utilise les stubs produits par \code{omniidl} depuis le même IDL que le serveur Java ; les appels réels passent par le Naming Service et IIOP. \\
+Le navigateur ne parle pas IIOP & Une passerelle Java reçoit les requêtes HTTP et appelle le service CORBA ; le proxy Vite relaie les appels en développement local. \\
+PowerShell découpe l'option \code{-Dfile.encoding=UTF-8} & Mettre l'option entre guillemets. \\
+Erreurs rouges dans VS Code sur \code{org.omg} et \code{com.google} & Fausses erreurs de l'éditeur (analyse avec un JDK plus récent). Seule la compilation en terminal fait foi. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ======================================================================
+\section{Limites et améliorations possibles}
+
+\begin{itemize}
+  \item \textbf{Déploiement web :} le proxy Vite vers la passerelle est configuré pour le développement local seulement. Une mise en production nécessiterait un reverse proxy et une configuration adaptée à l'hébergement.
+  \item \textbf{Performances :} chaque appel recharge tout le catalogue depuis l'API. Un cache côté servant, ou une requête filtrée côté API, réduirait ces appels.
+  \item \textbf{Accès direct à la base :} le servant pourrait interroger PostgreSQL directement plutôt que l'API REST, au prix d'une dépendance plus forte au schéma.
+  \item \textbf{Persistance et sécurité :} \code{setStock} modifie uniquement une map en mémoire, sans persistance, et le service n'a pas d'authentification. Cela convient à la démonstration locale mais pas à une mise en production.
+  \item \textbf{Robustesse :} une meilleure gestion des erreurs réseau, par exemple une exception IDL dédiée quand l'API est injoignable.
+  \item \textbf{Technologie :} CORBA est aujourd'hui largement remplacé par REST, gRPC ou les files de messages pour de nouveaux projets. Il reste utile pour comprendre les principes des objets répartis.
+\end{itemize}
+
+% ======================================================================
+\section{Conclusion}
+
+Nous avons ajouté au projet Techno Stationery un composant CORBA complet, en suivant la démarche du cours : contrat IDL, génération de la souche et du squelette avec \code{idlj}, servant, serveur enregistré dans le service de nommage \code{orbd}, et client qui retrouve le service par son nom. Le service expose le catalogue, gère les erreurs par une exception distante et permet de modifier temporairement le stock en mémoire. Il a été testé avec succès sur 30 produits.
+
+Le client C++ généré depuis le même IDL appelle réellement le serveur Java sur IIOP. La comparaison des résultats des deux clients démontre concrètement l'indépendance du contrat vis-à-vis du langage. Une passerelle HTTP permet aussi à une page React de consommer le même service sans que le navigateur parle CORBA. Le frontend contient cette page de démonstration ; le backend Express et la base de données n'ont pas été modifiés.
+
+% ======================================================================
+\appendix
+\section*{Annexe : structure du dépôt}
+\addcontentsline{toc}{section}{Annexe : structure du dépôt}
+
+Le composant se trouve dans le dossier \code{corba/} de la branche \code{corba-demo} du dépôt GitHub du projet.
+
+\begin{lstlisting}[caption={Arborescence du dossier corba/}]
+corba/
+|-- Catalogue.idl              contrat IDL
+|-- CatalogueServiceImpl.java  servant
+|-- Server.java                serveur CORBA
+|-- Client.java                client Java
+|-- CorbaHttpGateway.java      passerelle HTTP vers CORBA
+|-- demo.ps1                   démo Java (serveur et client)
+|-- demo-cpp.ps1               compilation et démo C++
+|-- README.md                  guide unique et commandes d'exécution
+|-- .gitignore                 ignore les .class et orb.db/
+|-- lib/gson-2.10.1.jar        analyse du JSON
+`-- catalogue/                 14 fichiers générés par idlj
+\end{lstlisting}
+
+Le dossier \code{cpp-client/} contient le client C++, le script de génération
+des stubs et les fichiers générés depuis le même contrat IDL.
+La page web se trouve dans
+\code{frontend/src/pages/client/CorbaCatalogPage.jsx} ; la route HTTP du
+frontend et le proxy de développement sont configurés dans
+\code{frontend/src/services/api.js} et \code{frontend/vite.config.js}.
+
+\end{document}
