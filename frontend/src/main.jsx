@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import CatalogPage from './pages/client/CatalogPage.jsx'
+import CorbaCatalogPage from './pages/client/CorbaCatalogPage.jsx'
 import ContactPage from './pages/client/ContactPage.jsx'
 import HomePage from './pages/client/HomePage.jsx'
 import ProductDetailPage from './pages/client/ProductDetailPage.jsx'
@@ -22,6 +23,7 @@ createRoot(document.getElementById('root')).render(
         <Route element={<App />}>
           <Route index element={<HomePage />} />
           <Route path="produits" element={<CatalogPage />} />
+          <Route path="demo-corba" element={<CorbaCatalogPage />} />
           <Route path="produits/:slug" element={<ProductDetailPage />} />
           <Route path="contact" element={<ContactPage />} />
           <Route path="admin/login" element={<AdminLoginPage />} />

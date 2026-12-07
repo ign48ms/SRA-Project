@@ -38,6 +38,21 @@ public class Client {
         for (Product match : matches) {
             printProduct(match);
         }
+
+        System.out.println("\n=== Test de modification du stock en mémoire ===");
+        service.setStock(1, false);
+        Product updatedProduct = service.getProduct(1);
+        System.out.println("Stock du produit 1 après désactivation : "
+                + (updatedProduct.inStock ? "oui" : "non"));
+
+        service.setStock(1, true);
+        System.out.println("Stock du produit 1 restauré à oui.");
+
+        try {
+            service.setStock(9999, true);
+        } catch (ProductNotFound exception) {
+            System.out.println("Modification du produit 9999 : " + exception.message);
+        }
     }
 
     private static void printProductById(CatalogueService service, int id) {

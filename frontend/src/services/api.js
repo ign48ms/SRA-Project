@@ -4,18 +4,18 @@ const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api'
 const SERVICE_UNAVAILABLE_STATUSES = new Set([502, 503, 504])
 const SERVICE_UNAVAILABLE_MESSAGE = 'Le service est momentanément indisponible. Veuillez réessayer dans un instant.'
 
-async function request(path, options = {}) {
+async function request(path, options = {}, baseUrl = apiBaseUrl, includeAdminToken = true) {
   let response
 
   try {
-    const token = getAdminToken()
+    const token = includeAdminToken ? getAdminToken() : null
     const headers = new Headers(options.headers)
 
     if (token) {
       headers.set('Authorization', `Bearer ${token}`)
     }
 
-    response = await fetch(`${apiBaseUrl}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       ...options,
       headers,
     })
@@ -135,6 +135,21 @@ export async function getProducts(params = {}) {
   }
 
   return { products: payload.data, meta: payload.meta }
+}
+
+export async function getCorbaProducts(query = '') {
+  const payload = await request(
+    `/products${toQueryString({ q: query.trim() })}`,
+    {},
+    '/corba-api',
+    false,
+  )
+
+  if (!Array.isArray(payload.data) || typeof payload.meta?.total !== 'number') {
+    throw new Error("La réponse de la passerelle CORBA est invalide.")
+  }
+
+  return { products: payload.data, total: payload.meta.total }
 }
 
 export async function getAdminProducts(params = {}) {

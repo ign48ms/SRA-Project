@@ -14,6 +14,10 @@ const pageMetadata = {
     title: 'Tous les produits — Techno Stationery',
     description: 'Parcourez le catalogue Techno Stationery et trouvez vos produits par catégorie, marque et prix.',
   },
+  '/demo-corba': {
+    title: 'Catalogue via CORBA — Techno Stationery',
+    description: 'Découvrez le catalogue obtenu par le service CORBA Java de Techno Stationery.',
+  },
   '/contact': {
     title: 'Contact — Techno Stationery',
     description: 'Contactez Techno Stationery à Alger pour toute question sur nos produits et leur disponibilité.',
@@ -219,6 +223,14 @@ function App() {
                 Tous les produits
               </NavLink>
               <NavLink
+                to="/demo-corba"
+                className={({ isActive }) => isActive
+                  ? 'inline-flex min-h-9 items-center rounded-lg border border-[#FFD400]/70 bg-[#FFD400] px-3 py-1 text-xs font-bold text-[#111111] shadow-[0_4px_12px_rgba(255,212,0,0.22)] transition duration-200 sm:text-sm'
+                  : 'inline-flex min-h-9 items-center rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white shadow-[0_3px_8px_rgba(0,0,0,0.2)] transition duration-200 hover:-translate-y-0.5 hover:border-[#FFD400]/70 hover:bg-white/10 hover:text-[#FFD400] hover:shadow-[0_5px_12px_rgba(0,0,0,0.3)] sm:text-sm'}
+              >
+                Démo CORBA
+              </NavLink>
+              <NavLink
                 to="/contact"
                 className={({ isActive }) => isActive
                   ? 'inline-flex min-h-9 items-center rounded-lg border border-[#FFD400]/70 bg-[#FFD400] px-3 py-1 text-xs font-bold text-[#111111] shadow-[0_4px_12px_rgba(255,212,0,0.22)] transition duration-200 sm:text-sm'
@@ -285,6 +297,7 @@ function App() {
               <div className="mb-1 text-sm font-bold uppercase tracking-[0.08em] text-[#FFD400]">Navigation</div>
               <Link to="/">Accueil</Link>
               <Link to="/produits">Tous les produits</Link>
+              <Link to="/demo-corba">Démo CORBA</Link>
               <Link to="/contact">Contact</Link>
             </div>
             <div className="grid content-start gap-3 text-sm text-white/80">
